@@ -97,6 +97,15 @@ header h1{color:#4a9dff;text-shadow:0 0 14px #2a7bff,0 2px 12px #000a}
 
   <!-- LOGIN -->
   <section class="card" id="auth">
+    <div id="setupBox" class="hidden">
+      <h2>Connect the database</h2>
+      <p class="sub">Paste your Firebase web config once. It is saved on this device only. Get it from Firebase Console &gt; Project settings &gt; Your apps.</p>
+      <label for="cfgText">Firebase config</label>
+      <textarea id="cfgText" rows="8" placeholder="apiKey: &quot;...&quot;, authDomain: &quot;...&quot;, projectId: &quot;...&quot;, ..." style="width:100%;font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:#0b1f4d;color:#fff"></textarea>
+      <div class="row" style="margin-top:12px"><button id="saveCfg">Save and connect</button></div>
+      <div class="msg" id="setupMsg"></div>
+    </div>
+    <div id="authForm">
     <h2 id="authTitle">Sign in</h2>
     <p class="sub" id="authSub">Already have an account? Enter your email and password to sign in.</p>
     <div class="row" style="margin:0 0 6px">
@@ -108,9 +117,11 @@ header h1{color:#4a9dff;text-shadow:0 0 14px #2a7bff,0 2px 12px #000a}
       <div><label for="p">Password (min. 6 characters)</label><input id="p" type="password" autocomplete="current-password"></div>
     </div>
     <div class="row" style="margin-top:14px">
-      <button id="doLogin" disabled>Sign in</button>
+      <button id="doLogin">Sign in</button>
     </div>
-    <div class="msg" id="authMsg">Connecting to database...</div>
+    <div class="msg" id="authMsg"></div>
+    <div class="row" style="margin-top:12px"><button class="ghost" id="resetCfg">Change database connection</button></div>
+    </div>
   </section>
 
   <!-- APP -->
@@ -200,17 +211,8 @@ header h1{color:#4a9dff;text-shadow:0 0 14px #2a7bff,0 2px 12px #000a}
 </div>
 
 <script type="module">
-// ================================================================
-// STEP 1: Paste YOUR Firebase web config here (see the setup guide).
-// ================================================================
-const firebaseConfig = {
-  apiKey: "PASTE_YOUR_API_KEY",
-  authDomain: "PASTE_YOUR_PROJECT_ID.firebaseapp.com",
-  projectId: "PASTE_YOUR_PROJECT_ID",
-  storageBucket: "PASTE_YOUR_PROJECT_ID.firebasestorage.app",
-  messagingSenderId: "PASTE_YOUR_SENDER_ID",
-  appId: "PASTE_YOUR_APP_ID"
-};
+let firebaseConfig = null;
+const CFG_KEY = 'krissel-lf-firebase-config';
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
@@ -292,24 +294,49 @@ function starPts(x, y, R, r) {
   $('#deco').insertAdjacentHTML('beforeend', h);
 })();
 
-// ---------- Connect to Firebase ----------
-if (firebaseConfig.apiKey.startsWith('PASTE')) {
-  flash($('#authMsg'), 'Setup needed: paste your Firebase config into index.html (see the setup steps).', true);
-} else {
+// ---------- Connect to Firebase (config is pasted in the app, saved on this device) ----------
+function parseConfig(text) {
+  const t = text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1);
+  const obj = new Function('return (' + t + ')')();
+  if (!obj || !obj.apiKey || !obj.projectId) throw new Error('the config must include apiKey and projectId');
+  return obj;
+}
+function connect(cfg) {
   try {
-    const app = initializeApp(firebaseConfig);
+    const app = initializeApp(cfg);
     auth = getAuth(app);
     db = getFirestore(app);
-    $('#doLogin').disabled = false;
+    $('#setupBox').classList.add('hidden');
+    $('#authForm').classList.remove('hidden');
     flash($('#authMsg'), 'Connected. Sign in or create an account.');
     onAuthStateChanged(auth, user => {
       if (user) showApp(user.email);
       else showLogin();
     });
   } catch (e) {
-    flash($('#authMsg'), 'Could not connect to Firebase: ' + errText(e), true);
+    flash($('#setupMsg'), 'Could not connect: ' + errText(e), true);
   }
 }
+const savedCfg = localStorage.getItem(CFG_KEY);
+if (savedCfg) {
+  try { firebaseConfig = JSON.parse(savedCfg); connect(firebaseConfig); }
+  catch (e) { localStorage.removeItem(CFG_KEY); $('#setupBox').classList.remove('hidden'); $('#authForm').classList.add('hidden'); }
+} else {
+  $('#setupBox').classList.remove('hidden');
+  $('#authForm').classList.add('hidden');
+}
+$('#saveCfg').addEventListener('click', () => {
+  try {
+    const cfg = parseConfig($('#cfgText').value);
+    localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+    firebaseConfig = cfg;
+    flash($('#setupMsg'), 'Saved. Connecting...');
+    connect(cfg);
+  } catch (e) {
+    flash($('#setupMsg'), 'Invalid config: ' + errText(e), true);
+  }
+});
+$('#resetCfg').addEventListener('click', () => { localStorage.removeItem(CFG_KEY); location.reload(); });
 
 function showApp(email) {
   $('#who').textContent = 'Signed in as ' + email;
@@ -350,6 +377,7 @@ function authError(e) {
 }
 async function submitAuth() {
   const email = $('#email').value.trim(), pw = $('#p').value, msg = $('#authMsg');
+  if (!auth) return flash(msg, 'Connect the database first (see the setup box above).', true);
   if (!email) return flash(msg, 'Enter your email.', true);
   if (pw.length < 6) return flash(msg, 'Password must be at least 6 characters.', true);
   $('#doLogin').disabled = true;
