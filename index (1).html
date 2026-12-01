@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Krissel's Lost and Found Management</title>
+<meta name="description" content="Krissel's Lost and Found Management: a searchable school database to record lost and found items, the people who report them, and the people who claim them. Secure login included.">
+<meta name="keywords" content="lost and found, school lost and found, lost items database, found items, claim item, Krissel, lost and found management system">
+<meta name="author" content="Krissel Mae U. Oday">
+<meta name="robots" content="index, follow">
+<meta property="og:title" content="Krissel's Lost and Found Management">
+<meta property="og:description" content="Track lost and found items, reporters, and claims in one searchable database.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#1e6fff">
+<style>
+:root{--blue:#1e6fff;--deep:#0a2a6b;--sky:#7fb5ff;--ink:#0b1f44;--line:#cfe0ff;--ok:#0c8f5a;--warn:#e08a00;--bad:#d64545}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);min-height:100vh;background:radial-gradient(ellipse at 15% 20%,#2a5cff40 0,transparent 45%),radial-gradient(ellipse at 85% 75%,#0a8cff33 0,transparent 50%),radial-gradient(ellipse at 50% 50%,#0b2a7a 0,#040d2e 60%,#01040f 100%);overflow-x:hidden}
+.deco{position:fixed;inset:0;pointer-events:none;z-index:0}
+.deco{overflow:hidden}
+.deco svg{position:absolute;inset:0;width:100%;height:100%}
+.star{animation:tw 3s ease-in-out infinite}
+.planet{position:absolute}
+.planet svg{width:100%;height:100%;overflow:visible;display:block}
+.meteor{position:absolute;width:150px;height:2px;border-radius:2px;background:linear-gradient(90deg,#fff,#7fb5ff00);opacity:0;animation:met 6s linear infinite}
+@keyframes met{0%{opacity:0;transform:translate(0,0) rotate(-35deg)}5%{opacity:1}15%,100%{opacity:0;transform:translate(-460px,320px) rotate(-35deg)}}
+#auth{background:linear-gradient(160deg,rgba(12,36,104,.78),rgba(3,10,40,.88));border:1px solid #4a8bff66;box-shadow:0 0 40px #2a7bff55,0 12px 40px #00050fb3;backdrop-filter:blur(8px)}
+#auth h2{color:#fff}
+#auth .sub{color:#9cc8ff}
+#auth label{color:#bfe0ff}
+#auth input{background:#0b1f4d;color:#fff;border-color:#2a5cff88}
+#auth input::placeholder{color:#7fa6e0}
+#auth .msg{color:#bfe0ff}
+#auth .msg.err{color:#ff9a9a}
+.tap-star{position:fixed;width:22px;height:22px;margin:-11px 0 0 -11px;pointer-events:none;z-index:99;animation:twinkle 1s ease-out forwards;filter:drop-shadow(0 0 6px #bfe0ff) drop-shadow(0 0 12px #3a8bff)}
+@keyframes twinkle{0%{transform:scale(0) rotate(0);opacity:1}50%{transform:scale(1.3) rotate(72deg);opacity:1}100%{transform:scale(0) rotate(144deg);opacity:0}}
+@keyframes tw{50%{opacity:.2}}
+.wrap{position:relative;z-index:1;max-width:960px;margin:0 auto;padding:20px 16px 40px}
+header{text-align:center;color:#fff;margin-bottom:18px}
+header h1{margin:0;font-size:clamp(1.35rem,4vw,2.1rem);text-shadow:0 2px 12px #0008}
+header p{margin:6px 0 0;color:var(--sky);font-size:.95rem}
+.card{background:rgba(255,255,255,.96);border-radius:18px;padding:18px;box-shadow:0 12px 40px #00174d66}
+.topbar{display:flex;justify-content:space-between;align-items:center;color:#fff;margin-bottom:10px;font-size:.9rem;gap:8px;flex-wrap:wrap}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.tabs button{flex:1;min-width:110px}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 14px;background:var(--blue);color:#fff;font-weight:600}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.ghost{background:#e6efff;color:var(--deep)}
+button.dark{background:#e6efff;color:var(--blue)}
+button.on{background:var(--blue);color:#fff}
+input,select{font:inherit;width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+input:focus,select:focus{outline:2px solid var(--blue);border-color:transparent}
+label{display:block;font-size:.85rem;font-weight:600;margin:10px 0 4px;color:var(--deep)}
+.grid{display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:640px){.grid.two{grid-template-columns:1fr 1fr}}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.item{border:1.5px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;background:#fff}
+.item h3{margin:0 0 4px;font-size:1rem;color:var(--deep)}
+.meta{font-size:.85rem;color:#44597f}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.75rem;font-weight:700;color:#fff}
+.Lost{background:var(--warn)}.Found{background:var(--blue)}.Claimed{background:var(--ok)}
+.msg{margin-top:10px;font-size:.9rem;color:var(--deep)}
+.msg.err{color:var(--bad)}
+.hidden{display:none!important}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:linear-gradient(135deg,#2a7bff,#0b3fa8);color:#fff;border-radius:14px;padding:12px;text-align:center}
+.stat b{display:block;font-size:1.6rem}
+h2{margin:0 0 6px;color:var(--deep);font-size:1.15rem}
+.sub{color:#44597f;font-size:.9rem;margin:0 0 8px}
+hr{border:0;border-top:1.5px dashed var(--line);margin:18px 0}
+
+/* Galaxy style for the whole app (same as the sign-in card) */
+header h1{color:#4a9dff;text-shadow:0 0 14px #2a7bff,0 2px 12px #000a}
+.card{background:linear-gradient(160deg,rgba(12,36,104,.78),rgba(3,10,40,.88));border:1px solid #4a8bff66;box-shadow:0 0 40px #2a7bff55,0 12px 40px #00050fb3;backdrop-filter:blur(8px)}
+.card h2{color:#fff}
+.card .sub,.card .meta{color:#9cc8ff}
+.card label{color:#bfe0ff}
+.card input,.card select{background:#0b1f4d;color:#fff;border-color:#2a5cff88}
+.card input::placeholder{color:#7fa6e0}
+.card select option{background:#0b1f4d;color:#fff}
+.card .msg{color:#bfe0ff}
+.card .msg.err{color:#ff9a9a}
+.card .item{background:rgba(10,30,90,.55);border-color:#4a8bff55}
+.card .item h3{color:#fff}
+.card hr{border-top-color:#4a8bff66}
+</style>
+</head>
+<body>
+<div class="deco" id="deco" aria-hidden="true"></div>
+
+<div class="wrap">
+  <header>
+    <h1>Krissel's Lost and Found Management</h1>
+    <p>Record lost and found items, the people who report them, and the people who claim them</p>
+  </header>
+
+  <!-- LOGIN -->
+  <section class="card" id="auth">
+    <h2 id="authTitle">Sign in</h2>
+    <p class="sub" id="authSub">Already have an account? Enter your email and password to sign in.</p>
+    <div class="row" style="margin:0 0 6px">
+      <button id="modeLogin" class="on">Sign in</button>
+      <button id="modeReg" class="dark">Create account</button>
+    </div>
+    <div class="grid two">
+      <div><label for="email">Email</label><input id="email" type="email" autocomplete="email"></div>
+      <div><label for="p">Password (min. 6 characters)</label><input id="p" type="password" autocomplete="current-password"></div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button id="doLogin" disabled>Sign in</button>
+    </div>
+    <div class="msg" id="authMsg">Connecting to database...</div>
+  </section>
+
+  <!-- APP -->
+  <div id="app" class="hidden">
+    <div class="topbar">
+      <span id="who"></span>
+      <button class="ghost" id="logout">Log out</button>
+    </div>
+
+    <section class="card">
+      <div class="stats">
+        <div class="stat"><b id="cnt-items">0</b>Items</div>
+        <div class="stat"><b id="cnt-open">0</b>Not yet claimed</div>
+        <div class="stat"><b id="cnt-claims">0</b>Claims</div>
+      </div>
+
+      <div class="tabs">
+        <button class="on" data-tab="items">Items</button>
+        <button class="dark" data-tab="report">Report item</button>
+        <button class="dark" data-tab="claims">Claims</button>
+        <button class="dark" data-tab="people">People</button>
+      </div>
+
+      <!-- ITEMS -->
+      <section data-sec="items">
+        <div class="grid two">
+          <div><label for="q">Search (item, status, or reporter)</label><input id="q" placeholder="e.g. umbrella, Lost, Juan"></div>
+          <div><label for="st">Status</label>
+            <select id="st"><option value="">All statuses</option><option>Lost</option><option>Found</option><option>Claimed</option></select>
+          </div>
+        </div>
+        <div id="itemList"></div>
+      </section>
+
+      <!-- REPORT ITEM (ITEM with reporter FK to PERSON) -->
+      <section data-sec="report" class="hidden">
+        <h2>Report a lost or found item</h2>
+        <p class="sub">The reporter must already be in the People list. Add them there first if needed.</p>
+        <div class="grid two">
+          <div><label for="iName">Item name</label><input id="iName" placeholder="e.g. Blue umbrella"></div>
+          <div><label for="iStatus">Item status</label>
+            <select id="iStatus"><option>Lost</option><option>Found</option></select>
+          </div>
+        </div>
+        <label for="rPerson">Reported by (PERSON)</label>
+        <select id="rPerson"></select>
+        <div class="row" style="margin-top:14px"><button id="saveItem">Save item</button></div>
+        <div class="msg" id="rMsg"></div>
+      </section>
+
+      <!-- CLAIMS (CLAIM with FKs to ITEM and PERSON) -->
+      <section data-sec="claims" class="hidden">
+        <h2>Record a claim</h2>
+        <p class="sub">Choosing a claimant marks the item as Claimed.</p>
+        <div class="grid two">
+          <div><label for="cItem">Item</label><select id="cItem"></select></div>
+          <div><label for="cPerson">Claimed by (PERSON)</label><select id="cPerson"></select></div>
+        </div>
+        <label for="cDate">Claim date</label>
+        <input id="cDate" type="date">
+        <div class="row" style="margin-top:14px"><button id="saveClaim">Save claim</button></div>
+        <div class="msg" id="cMsg"></div>
+        <hr>
+        <div id="claimList"></div>
+      </section>
+
+      <!-- PEOPLE (PERSON) -->
+      <section data-sec="people" class="hidden">
+        <h2>Add a person</h2>
+        <div class="grid two">
+          <div><label for="pName">Full name</label><input id="pName"></div>
+          <div><label for="pContact">Contact number</label><input id="pContact" inputmode="tel"></div>
+        </div>
+        <label for="pType">Person type</label>
+        <select id="pType"><option>Student</option><option>Faculty</option><option>Staff</option><option>Visitor</option><option>Other</option></select>
+        <div class="row" style="margin-top:14px"><button id="savePerson">Save person</button></div>
+        <div class="msg" id="pMsg"></div>
+        <hr>
+        <label for="pq">Search people</label>
+        <input id="pq" placeholder="Name or type">
+        <div id="peopleList"></div>
+      </section>
+    </section>
+
+    <div class="msg" id="dbmsg" style="color:#fff;text-align:center"></div>
+  </div>
+</div>
+
+<script type="module">
+// ================================================================
+// STEP 1: Paste YOUR Firebase web config here (see the setup guide).
+// ================================================================
+const firebaseConfig = {
+  apiKey: "PASTE_YOUR_API_KEY",
+  authDomain: "PASTE_YOUR_PROJECT_ID.firebaseapp.com",
+  projectId: "PASTE_YOUR_PROJECT_ID",
+  storageBucket: "PASTE_YOUR_PROJECT_ID.firebasestorage.app",
+  messagingSenderId: "PASTE_YOUR_SENDER_ID",
+  appId: "PASTE_YOUR_APP_ID"
+};
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  getFirestore, collection, doc, setDoc, updateDoc, onSnapshot
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const todayISO = () => new Date().toISOString().slice(0, 10);
+const flash = (el, text, err) => { el.textContent = text; el.className = 'msg' + (err ? ' err' : ''); };
+const errText = e => (e && (e.message || e.code)) || 'Something went wrong';
+const byNew = (a, b) => (b.created || 0) - (a.created || 0);
+const pname = id => (persons.find(p => p.id === id) || {}).full_name || 'Unknown';
+
+let persons = [], items = [], claims = [], subscribed = false, mode = 'login';
+let auth = null, db = null;
+
+// ---------- Background: galaxy with stars, planets and meteors ----------
+function starPts(x, y, R, r) {
+  const p = [];
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r : R;
+    p.push((x + rr * Math.cos(a)).toFixed(1) + ',' + (y + rr * Math.sin(a)).toFixed(1));
+  }
+  return p.join(' ');
+}
+(function drawGalaxy() {
+  const R = (a, b) => a + Math.random() * (b - a);
+  let s = '';
+  for (let i = 0; i < 140; i++) {
+    const x = R(0, 1000), y = R(0, 1000), r = R(3, 10);
+    s += `<polygon class="star" style="animation-delay:${R(0,3).toFixed(2)}s" points="${starPts(x, y, r, r * .42)}" fill="#fff" opacity="${R(.4,1).toFixed(2)}"/>`;
+  }
+  for (let i = 0; i < 90; i++) {
+    s += `<circle class="star" cx="${R(0,1000).toFixed(0)}" cy="${R(0,1000).toFixed(0)}" r="${R(.6,1.8).toFixed(1)}" fill="#dbeeff" style="animation-delay:${R(0,3).toFixed(2)}s"/>`;
+  }
+  $('#deco').innerHTML = `<svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice">${s}</svg>`;
+
+  // Real-looking planet drawings (inline SVG so they work on the published page)
+  const planets = [
+    { top:'70%', left:'3%', size:70, svg:`
+      <defs><radialGradient id="gVenus" cx="35%" cy="35%" r="70%">
+        <stop offset="0" stop-color="#fffbea"/><stop offset=".55" stop-color="#f2d58a"/><stop offset="1" stop-color="#9c7a34"/></radialGradient></defs>
+      <circle cx="50" cy="50" r="50" fill="url(#gVenus)"/>
+      <path d="M0 38 Q50 28 100 40 M0 52 Q50 44 100 56 M0 66 Q50 60 100 70" stroke="#fff6d6" stroke-opacity=".35" stroke-width="4" fill="none"/>` },
+    { top:'12%', left:'82%', size:150, svg:`
+      <defs><radialGradient id="gSaturn" cx="35%" cy="35%" r="70%">
+        <stop offset="0" stop-color="#fbeec2"/><stop offset=".6" stop-color="#d9b46a"/><stop offset="1" stop-color="#7d5b25"/></radialGradient></defs>
+      <ellipse cx="100" cy="100" rx="92" ry="26" transform="rotate(-15 100 100)" fill="none" stroke="#e8d3a0" stroke-width="9" stroke-opacity=".55"/>
+      <circle cx="100" cy="100" r="50" fill="url(#gSaturn)"/>
+      <path d="M52 86 Q100 80 148 88 M50 100 Q100 96 150 102 M54 114 Q100 110 146 116" stroke="#a87c3a" stroke-opacity=".45" stroke-width="5" fill="none"/>
+      <ellipse cx="100" cy="100" rx="92" ry="26" transform="rotate(-15 100 100)" fill="none" stroke="#f3e2b4" stroke-width="4" stroke-opacity=".6" stroke-dasharray="0 0"/>` },
+    { top:'44%', left:'1%', size:36, svg:`
+      <defs><radialGradient id="gMercury" cx="35%" cy="35%" r="70%">
+        <stop offset="0" stop-color="#e6e2dc"/><stop offset=".6" stop-color="#9c9893"/><stop offset="1" stop-color="#3f3c39"/></radialGradient></defs>
+      <circle cx="50" cy="50" r="50" fill="url(#gMercury)"/>
+      <circle cx="34" cy="38" r="9" fill="#4d4a46" opacity=".55"/><circle cx="64" cy="30" r="6" fill="#4d4a46" opacity=".5"/>
+      <circle cx="58" cy="64" r="11" fill="#4d4a46" opacity=".5"/><circle cx="30" cy="66" r="5" fill="#4d4a46" opacity=".45"/>
+      <circle cx="74" cy="52" r="4" fill="#4d4a46" opacity=".4"/>` },
+    { top:'80%', left:'80%', size:90, svg:`
+      <defs><radialGradient id="gNeptune" cx="35%" cy="35%" r="70%">
+        <stop offset="0" stop-color="#8fb8ff"/><stop offset=".5" stop-color="#2f62d9"/><stop offset="1" stop-color="#0a1f66"/></radialGradient></defs>
+      <circle cx="50" cy="50" r="50" fill="url(#gNeptune)"/>
+      <path d="M0 40 Q50 34 100 42 M0 58 Q50 52 100 62" stroke="#b9d4ff" stroke-opacity=".25" stroke-width="4" fill="none"/>
+      <ellipse cx="38" cy="58" rx="9" ry="5" fill="#0a1f66" opacity=".6"/>` }
+  ];
+  let h = '';
+  planets.forEach(p => {
+    h += `<div class="planet" style="top:${p.top};left:${p.left};width:${p.size}px;height:${p.size}px"><svg viewBox="0 0 ${p.size === 150 ? 200 : 100} ${p.size === 150 ? 200 : 100}" xmlns="http://www.w3.org/2000/svg">${p.svg}</svg></div>`;
+  });
+
+  // Meteors streaking across the sky
+  for (let i = 0; i < 6; i++) {
+    h += `<div class="meteor" style="top:${R(-10,60).toFixed(0)}%;left:${R(40,110).toFixed(0)}%;animation-delay:${R(0,12).toFixed(1)}s;animation-duration:${R(4,8).toFixed(1)}s"></div>`;
+  }
+  $('#deco').insertAdjacentHTML('beforeend', h);
+})();
+
+// ---------- Connect to Firebase ----------
+if (firebaseConfig.apiKey.startsWith('PASTE')) {
+  flash($('#authMsg'), 'Setup needed: paste your Firebase config into index.html (see the setup steps).', true);
+} else {
+  try {
+    const app = initializeApp(firebaseConfig);
+    auth = getAuth(app);
+    db = getFirestore(app);
+    $('#doLogin').disabled = false;
+    flash($('#authMsg'), 'Connected. Sign in or create an account.');
+    onAuthStateChanged(auth, user => {
+      if (user) showApp(user.email);
+      else showLogin();
+    });
+  } catch (e) {
+    flash($('#authMsg'), 'Could not connect to Firebase: ' + errText(e), true);
+  }
+}
+
+function showApp(email) {
+  $('#who').textContent = 'Signed in as ' + email;
+  $('#auth').classList.add('hidden');
+  $('#app').classList.remove('hidden');
+  if (!subscribed) subscribe();
+}
+function showLogin() {
+  $('#app').classList.add('hidden');
+  $('#auth').classList.remove('hidden');
+  $('#p').value = '';
+  flash($('#authMsg'), 'Logged out. Sign in to continue.');
+}
+
+// ---------- Create account / sign in ----------
+function setMode(m) {
+  mode = m;
+  const reg = m === 'register';
+  $('#authTitle').textContent = reg ? 'Create account' : 'Sign in';
+  $('#authSub').textContent = reg
+    ? 'New here? Enter an email and password to create your account.'
+    : 'Already have an account? Enter your email and password to sign in.';
+  $('#doLogin').textContent = reg ? 'Create account' : 'Sign in';
+  $('#modeLogin').className = reg ? 'dark' : 'on';
+  $('#modeReg').className = reg ? 'on' : 'dark';
+  $('#p').autocomplete = reg ? 'new-password' : 'current-password';
+  flash($('#authMsg'), '');
+}
+function authError(e) {
+  const c = e.code || '';
+  if (c === 'auth/email-already-in-use') return 'This email already has an account. Switch to Sign in.';
+  if (['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found'].includes(c))
+    return 'Wrong email or password. If you have no account yet, choose Create account.';
+  if (c === 'auth/invalid-email') return 'That email address is not valid.';
+  if (c === 'auth/weak-password') return 'Password must be at least 6 characters.';
+  if (c === 'auth/too-many-requests') return 'Too many attempts. Please wait a moment and try again.';
+  return 'Error: ' + errText(e);
+}
+async function submitAuth() {
+  const email = $('#email').value.trim(), pw = $('#p').value, msg = $('#authMsg');
+  if (!email) return flash(msg, 'Enter your email.', true);
+  if (pw.length < 6) return flash(msg, 'Password must be at least 6 characters.', true);
+  $('#doLogin').disabled = true;
+  try {
+    if (mode === 'register') await createUserWithEmailAndPassword(auth, email, pw);
+    else await signInWithEmailAndPassword(auth, email, pw);
+    $('#p').value = '';
+  } catch (e) {
+    flash(msg, authError(e), true);
+  } finally {
+    $('#doLogin').disabled = false;
+  }
+}
+// Twinkling star on every tap of the sign-in / create-account controls
+function twinkleAt(x, y) {
+  for (let i = 0; i < 3; i++) {
+    const el = document.createElement('div');
+    el.className = 'tap-star';
+    const dx = i === 0 ? 0 : (i === 1 ? -22 : 22), dy = i === 0 ? 0 : -14;
+    el.style.left = (x + dx) + 'px';
+    el.style.top = (y + dy) + 'px';
+    el.style.animationDelay = (i * 0.12) + 's';
+    el.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22"><polygon points="12,1 15,9 23,9 17,14 19,23 12,18 5,23 7,14 1,9 9,9" fill="#fff"/></svg>';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1600);
+  }
+}
+['#doLogin', '#modeLogin', '#modeReg'].forEach(sel => {
+  $(sel).addEventListener('click', e => twinkleAt(e.clientX, e.clientY));
+});
+
+$('#doLogin').addEventListener('click', submitAuth);
+$('#modeLogin').addEventListener('click', () => setMode('login'));
+$('#modeReg').addEventListener('click', () => setMode('register'));
+$('#p').addEventListener('keydown', e => { if (e.key === 'Enter') submitAuth(); });
+$('#logout').addEventListener('click', () => signOut(auth));
+
+// ---------- Live data from Firestore ----------
+function subscribe() {
+  subscribed = true;
+  const listen = (name, set) => onSnapshot(
+    collection(db, name),
+    snap => { set(snap.docs.map(d => ({ id: d.id, ...d.data() }))); renderAll(); },
+    e => flash($('#dbmsg'), 'Database error: ' + errText(e), true)
+  );
+  listen('persons', v => persons = v);
+  listen('items', v => items = v);
+  listen('claims', v => claims = v);
+}
+
+// ---------- Writes ----------
+async function savePerson(p) {
+  const ref = doc(collection(db, 'persons'));
+  await setDoc(ref, { ...p, created: Date.now() });
+  return ref.id;
+}
+
+$('#savePerson').addEventListener('click', async () => {
+  const msg = $('#pMsg'), n = $('#pName').value.trim();
+  if (!n) return flash(msg, 'Enter a full name.', true);
+  try {
+    await savePerson({ full_name: n, contact_number: $('#pContact').value.trim(), person_type: $('#pType').value });
+    $('#pName').value = ''; $('#pContact').value = '';
+    flash(msg, 'Person saved to the database.');
+  } catch (e) { flash(msg, 'Could not save: ' + errText(e), true); }
+});
+
+$('#saveItem').addEventListener('click', async () => {
+  const msg = $('#rMsg'), name = $('#iName').value.trim(), pid = $('#rPerson').value;
+  if (!name) return flash(msg, 'Enter the item name.', true);
+  if (!pid) return flash(msg, 'Choose the reporter, or add them in the People tab first.', true);
+  try {
+    await setDoc(doc(collection(db, 'items')), {
+      item_name: name, item_status: $('#iStatus').value, person_id: pid, created: Date.now()
+    });
+    $('#iName').value = '';
+    flash(msg, 'Item saved to the database.');
+  } catch (e) { flash(msg, 'Could not save: ' + errText(e), true); }
+});
+
+$('#saveClaim').addEventListener('click', async () => {
+  const msg = $('#cMsg'), iid = $('#cItem').value, pid = $('#cPerson').value, d = $('#cDate').value;
+  if (!iid || !pid || !d) return flash(msg, 'Choose an item, a claimant, and a date.', true);
+  try {
+    await setDoc(doc(collection(db, 'claims')), { item_id: iid, person_id: pid, claim_date: d, created: Date.now() });
+    await updateDoc(doc(db, 'items', iid), { item_status: 'Claimed' });
+    flash(msg, 'Claim recorded and item marked as Claimed.');
+  } catch (e) { flash(msg, 'Could not save: ' + errText(e), true); }
+});
+
+// ---------- Rendering ----------
+function fillSelect(sel, opts, placeholder) {
+  const v = sel.value;
+  sel.innerHTML = `<option value="">${esc(placeholder)}</option>` +
+    opts.map(o => `<option value="${esc(o.v)}">${esc(o.t)}</option>`).join('');
+  if ([...sel.options].some(o => o.value === v)) sel.value = v;
+}
+
+function renderAll() {
+  $('#cnt-items').textContent = items.length;
+  $('#cnt-open').textContent = items.filter(i => i.item_status !== 'Claimed').length;
+  $('#cnt-claims').textContent = claims.length;
+  fillSelect($('#rPerson'), persons.map(p => ({ v: p.id, t: p.full_name })), 'Choose reporter');
+  fillSelect($('#cPerson'), persons.map(p => ({ v: p.id, t: p.full_name })), 'Choose claimant');
+  fillSelect($('#cItem'), items.filter(i => i.item_status !== 'Claimed')
+    .map(i => ({ v: i.id, t: i.item_name + ' (' + i.item_status + ')' })), 'Choose item');
+  renderItems(); renderClaims(); renderPeople();
+}
+
+function renderItems() {
+  const q = $('#q').value.trim().toLowerCase(), st = $('#st').value;
+  const list = items
+    .filter(i => (!st || i.item_status === st) &&
+      (!q || [i.item_name, i.item_status, pname(i.person_id)].join(' ').toLowerCase().includes(q)))
+    .sort(byNew);
+  $('#itemList').innerHTML = list.length ? list.map(i => `
+    <div class="item">
+      <div class="row" style="justify-content:space-between">
+        <h3>${esc(i.item_name)}</h3>
+        <span class="badge ${esc(i.item_status)}">${esc(i.item_status)}</span>
+      </div>
+      <div class="meta">Reported by ${esc(pname(i.person_id))}</div>
+    </div>`).join('') : '<p class="meta">No items match your search.</p>';
+}
+
+function renderClaims() {
+  const list = claims.slice().sort(byNew);
+  $('#claimList').innerHTML = list.length ? list.map(c => {
+    const it = items.find(i => i.id === c.item_id) || {};
+    return `<div class="item">
+      <h3>${esc(it.item_name || 'Item no longer listed')}</h3>
+      <div class="meta">Claimed by ${esc(pname(c.person_id))} on ${esc(c.claim_date)}</div>
+    </div>`;
+  }).join('') : '<p class="meta">No claims recorded yet.</p>';
+}
+
+function renderPeople() {
+  const q = $('#pq').value.trim().toLowerCase();
+  const list = persons
+    .filter(p => !q || (p.full_name + ' ' + p.person_type).toLowerCase().includes(q))
+    .sort(byNew);
+  $('#peopleList').innerHTML = list.length ? list.map(p => {
+    const n = items.filter(i => i.person_id === p.id).length;
+    return `<div class="item">
+      <h3>${esc(p.full_name)}</h3>
+      <div class="meta">${esc(p.person_type)} · ${esc(p.contact_number || 'no contact')} · ${n} item(s) reported</div>
+    </div>`;
+  }).join('') : '<p class="meta">No people yet. Add one above.</p>';
+}
+
+// ---------- Tabs and search ----------
+document.querySelectorAll('[data-tab]').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('[data-tab]').forEach(b => {
+    b.classList.toggle('on', b === btn);
+    b.classList.toggle('dark', b !== btn);
+  });
+  document.querySelectorAll('[data-sec]').forEach(s => s.classList.toggle('hidden', s.dataset.sec !== btn.dataset.tab));
+}));
+$('#q').addEventListener('input', renderItems);
+$('#st').addEventListener('change', renderItems);
+$('#pq').addEventListener('input', renderPeople);
+$('#cDate').value = todayISO();
+</script>
+</body>
+</html>
