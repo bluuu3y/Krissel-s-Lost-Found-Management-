@@ -2,7 +2,13 @@ name = "krissel-lost-and-found"
 main = "index.html"
 compatibility_date = "2026-08-04"
 
-[[d1_databases]]
-binding = "DB"
-database_name = "lost-and-found"
-database_id = "ff0673dc-9316-41c3-a439-e4d477bf9471"
+{
+ //...
+"d1_databases":[
+{
+"binding": "DB2",
+"database_id" : "ff0673dc-9316-41c3-a439-e4d477bf9471"
+ }
+],
+ //...
+ }
