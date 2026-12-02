@@ -1,6 +1,6 @@
 name = "krissel-lost-and-found"
 main = "worker.js"
-compatibility_date = "2024-11-01"
+compatibility_date = "2026-08-04"
 
 # Serves index.html + app.js from the /public folder
 [assets]
