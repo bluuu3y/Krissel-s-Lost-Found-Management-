@@ -11,4 +11,4 @@ run_worker_first = ["/api/*"]
 [[d1_databases]]
 binding = "DB"
 database_name = "lost-and-found"
-database_id = "PASTE-YOUR-D1-DATABASE-ID-HERE"
+database_id = "ff0673dc-9316-41c3-a439-e4d477bf9471"
