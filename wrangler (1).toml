@@ -1,0 +1,14 @@
+name = "krissel-lost-and-found"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+
+# Serves index.html + app.js from the /public folder
+[assets]
+directory = "./public"
+# Only /api/* goes to the Worker; everything else is served as static files
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "lost-and-found"
+database_id = "PASTE-YOUR-D1-DATABASE-ID-HERE"
