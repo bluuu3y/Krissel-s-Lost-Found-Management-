@@ -5,8 +5,8 @@ compatibility_date = "2024-11-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "lost-and-found"
-database_id = "PASTE-YOUR-D1-DATABASE-ID-HERE"
+database_id = "ff0673dc-9316-41c3-a439-e4d477bf9471"
 
 [vars]
-# Your GitHub Pages origin, e.g. "https://yourname.github.io". Use "*" while testing.
+# Your GitHub Pages origin, e.g. "https://bluuu3y.github.io/Krissel-s-Lost-Found-Management-/". Use "*" while testing.
 ALLOWED_ORIGIN = "*"
