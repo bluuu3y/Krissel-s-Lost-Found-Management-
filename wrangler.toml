@@ -2,12 +2,6 @@ name = "krissel-lost-and-found"
 main = "index.html"
 compatibility_date = "2026-08-04"
 
-# Serves index.html + app.js from the /public folder
-[assets]
-directory = "./public"
-# Only /api/* goes to the Worker; everything else is served as static files
-run_worker_first = ["/api/*"]
-
 [[d1_databases]]
 binding = "DB"
 database_name = "lost-and-found"
