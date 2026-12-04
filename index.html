@@ -149,7 +149,7 @@ th{color:var(--muted);font-weight:600;font-size:.78rem;text-transform:uppercase;
 
     <div class="card hidden" id="tab-claims">
       <div class="tbl"><table>
-        <thead><tr><th>Claim</th><th>Item</th><th>Claimed by</th><th>Date</th><th>Actions</th></tr></thead>
+        <thead><tr><th>Claim</th><th>Item</th><th>Claimed by</th><th>Date</th></tr></thead>
         <tbody id="claimsBody"></tbody>
       </table></div>
     </div>
@@ -190,16 +190,13 @@ th{color:var(--muted);font-weight:600;font-size:.78rem;text-transform:uppercase;
   </form>
 </div>
 
-<!-- Update record modal -->
-<div id="updateModal" class="modal hidden">
-  <form class="card" id="updateForm">
-    <h3 style="margin-bottom:6px" id="updTitle">Update record</h3>
-    <div id="updFields"></div>
-    <button class="full" type="submit">Save changes</button>
-    <button class="full ghost" type="button" id="cancelUpdate" style="background:transparent;border:1px solid var(--line)">Cancel</button>
-  </form>
-</div>
-
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// ====== STEP: PASTE YOUR SUPABASE DETAILS HERE (Supabase > Project Settings > API) ======
+const SUPABASE_URL="PASTE_YOUR_PROJECT_URL";
+const SUPABASE_KEY="PASTE_YOUR_ANON_PUBLIC_KEY";
+// =========================================================================================
+</script>
 <script>
 /* =====================================================
    Krissel's Lost and Found Management
@@ -295,7 +292,7 @@ function renderItems(){
   const q=$('search').value.toLowerCase(), f=$('filter').value;
   const rows=DB.get('item').filter(i=>i.item_name.toLowerCase().includes(q)&&(!f||i.item_status===f)).reverse();
   $('itemsBody').innerHTML=rows.length?rows.map(i=>{
-    const mine=i.person_id===session; let act=`<button class="small" onclick="openUpdate('item',${i.item_id})">Update</button> `;
+    const mine=i.person_id===session; let act='';
     if(i.item_status==='Found' && !mine) act+=`<button class="small" onclick="claimItem(${i.item_id})">Claim</button> `;
     if(mine && i.item_status==='Claimed') act+=`<button class="small" onclick="markReturned(${i.item_id})">Mark returned</button> `;
     if(mine) act+=`<button class="small danger" onclick="deleteItem(${i.item_id})">Delete</button>`;
@@ -307,18 +304,16 @@ function renderClaims(){
   const rows=DB.get('claim').slice().reverse();
   $('claimsBody').innerHTML=rows.length?rows.map(c=>{
     const it=DB.find('item',i=>i.item_id===c.item_id);
-    return `<tr><td>#${c.claim_id}</td><td>${it?esc(it.item_name):'(deleted)'}</td><td>${esc(personName(c.person_id))}</td><td>${esc(c.claim_date)}</td>
-      <td><button class="small" onclick="openUpdate('claim',${c.claim_id})">Update</button></td></tr>`;
-  }).join(''):`<tr><td colspan="5" class="empty">No claims yet.</td></tr>`;
+    return `<tr><td>#${c.claim_id}</td><td>${it?esc(it.item_name):'(deleted)'}</td><td>${esc(personName(c.person_id))}</td><td>${esc(c.claim_date)}</td></tr>`;
+  }).join(''):`<tr><td colspan="4" class="empty">No claims yet.</td></tr>`;
 }
 function renderDB(){
-  const t=$('dbTable').value, rows=DB.get(t), pk=UPD_SCHEMA[t].pk;
+  const t=$('dbTable').value, rows=DB.get(t);
   const cols=t==='person'?['person_id','full_name','contact_number','person_type']
     :t==='item'?['item_id','person_id','item_status','item_name']:['claim_id','item_id','person_id','claim_date'];
-  $('dbHead').innerHTML='<tr>'+cols.map(c=>`<th>${c}</th>`).join('')+'<th>actions</th></tr>';
-  $('dbBody').innerHTML=rows.length?rows.map(r=>'<tr>'+cols.map(c=>`<td>${esc(r[c])}</td>`).join('')+
-    `<td><button class="small" onclick="openUpdate('${t}',${r[pk]})">Update</button></td></tr>`).join('')
-    :`<tr><td colspan="5" class="empty">Table is empty.</td></tr>`;
+  $('dbHead').innerHTML='<tr>'+cols.map(c=>`<th>${c}</th>`).join('')+'</tr>';
+  $('dbBody').innerHTML=rows.length?rows.map(r=>'<tr>'+cols.map(c=>`<td>${esc(r[c])}</td>`).join('')+'</tr>').join('')
+    :`<tr><td colspan="4" class="empty">Table is empty.</td></tr>`;
 }
 $('search').oninput=renderItems; $('filter').onchange=renderItems; $('dbTable').onchange=renderDB;
 
@@ -348,39 +343,6 @@ $('exportBtn').onclick=()=>{
   a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
   a.download='lost_and_found_export.json'; a.click();
 };
-
-/* ---------- Update record (new) ---------- */
-const UPD_SCHEMA={
-  item:{pk:'item_id',title:'Update item',fields:[
-    {k:'item_name',label:'Item name',type:'text',required:true},
-    {k:'item_status',label:'Status',type:'select',options:['Lost','Found','Claimed','Returned']}]},
-  person:{pk:'person_id',title:'Update person',fields:[
-    {k:'full_name',label:'Full name',type:'text',required:true},
-    {k:'contact_number',label:'Contact number',type:'text',required:true},
-    {k:'person_type',label:'Person type',type:'select',options:['Student','Teacher','Staff','Guest']}]},
-  claim:{pk:'claim_id',title:'Update claim',fields:[
-    {k:'claim_date',label:'Claim date',type:'date',required:true}]}
-};
-let updCtx=null;
-window.openUpdate=(table,id)=>{
-  const sch=UPD_SCHEMA[table]; const rec=DB.find(table,r=>r[sch.pk]===id);
-  if(!rec) return;
-  updCtx={table,id};
-  $('updTitle').textContent=`${sch.title} #${id}`;
-  $('updFields').innerHTML=sch.fields.map(f=>{
-    if(f.type==='select') return `<label>${f.label}</label><select id="u_${f.k}">${f.options.map(o=>`<option${o===rec[f.k]?' selected':''}>${o}</option>`).join('')}</select>`;
-    return `<label>${f.label}</label><input id="u_${f.k}" type="${f.type}" value="${esc(rec[f.k]??'')}"${f.required?' required':''}>`;
-  }).join('');
-  $('updateModal').classList.remove('hidden');
-};
-$('updateForm').onsubmit=e=>{
-  e.preventDefault();
-  const sch=UPD_SCHEMA[updCtx.table], patch={};
-  sch.fields.forEach(f=>patch[f.k]=$('u_'+f.k).value.trim());
-  DB.update(updCtx.table,sch.pk,updCtx.id,patch);
-  $('updateModal').classList.add('hidden'); updCtx=null; renderAll();
-};
-$('cancelUpdate').onclick=()=>{ $('updateModal').classList.add('hidden'); updCtx=null; };
 
 /* Restore session on reload */
 const saved=sessionStorage.getItem('lf_session');
