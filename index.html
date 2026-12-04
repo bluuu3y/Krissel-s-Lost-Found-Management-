@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Krissel's Lost and Found Management</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --bg1:#020617; --bg2:#0b1a4a; --bg3:#1d3b9e;
+  --card:rgba(10,25,70,.62); --line:rgba(120,170,255,.35);
+  --text:#e6f0ff; --muted:#9db8f0; --accent:#4da3ff; --accent2:#7c8cff;
+  --good:#4ade80; --warn:#fbbf24; --bad:#f87171;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:'Segoe UI',system-ui,sans-serif;color:var(--text);min-height:100vh;
+  background:radial-gradient(ellipse at 20% 10%,var(--bg3) 0%,transparent 45%),
+             radial-gradient(ellipse at 80% 90%,#2a1d8a 0%,transparent 45%),
+             linear-gradient(160deg,var(--bg1),var(--bg2));
+  background-attachment:fixed;overflow-x:hidden;
+}
+/* ---------- Galaxy layer ---------- */
+#galaxy{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.star{position:absolute;background:#fff;border-radius:50%;animation:twinkle var(--d,3s) ease-in-out infinite;animation-delay:var(--delay,0s)}
+@keyframes twinkle{0%,100%{opacity:.15;transform:scale(.7)}50%{opacity:1;transform:scale(1.3);box-shadow:0 0 8px 2px rgba(180,210,255,.8)}}
+.planet{position:absolute;border-radius:50%;animation:float var(--f,9s) ease-in-out infinite alternate}
+@keyframes float{from{transform:translateY(-12px) rotate(0deg)}to{transform:translateY(12px) rotate(6deg)}}
+.mercury{width:46px;height:46px;top:14%;left:7%;--f:7s;
+  background:radial-gradient(circle at 30% 30%,#d9d9d9,#8a8a8a 60%,#4b4b4b);box-shadow:0 0 18px rgba(200,200,200,.35)}
+.venus{width:84px;height:84px;top:62%;left:5%;--f:10s;
+  background:radial-gradient(circle at 30% 30%,#ffe9b0,#e3a857 60%,#9a5f1d);box-shadow:0 0 28px rgba(255,190,100,.4)}
+.saturn{width:96px;height:96px;top:9%;right:8%;--f:11s;
+  background:radial-gradient(circle at 30% 30%,#f7e2a8,#d2a95a 60%,#8b6a2b);box-shadow:0 0 28px rgba(240,200,120,.35)}
+.saturn::before{content:"";position:absolute;left:-42%;top:50%;width:184%;height:34%;
+  border:5px solid rgba(235,205,140,.8);border-radius:50%;transform:translateY(-50%) rotate(-18deg);
+  box-shadow:0 0 12px rgba(235,205,140,.4)}
+.neptune{width:110px;height:110px;top:66%;right:6%;--f:13s;
+  background:radial-gradient(circle at 30% 30%,#9ad0ff,#2f6fe0 55%,#12307a);box-shadow:0 0 40px rgba(60,130,255,.6)}
+@media(max-width:700px){.mercury{width:30px;height:30px}.venus{width:52px;height:52px}.saturn{width:60px;height:60px}.neptune{width:70px;height:70px}}
+
+/* ---------- Layout ---------- */
+.wrap{position:relative;z-index:1;max-width:1050px;margin:0 auto;padding:24px 16px 60px}
+h1.brand{font-size:clamp(1.6rem,4vw,2.4rem);letter-spacing:1px;text-align:center;
+  background:linear-gradient(90deg,#8fd0ff,#9aa8ff,#8fd0ff);-webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:0 0 30px rgba(100,160,255,.4)}
+.sub{text-align:center;color:var(--muted);margin:6px 0 22px;font-size:.95rem}
+.card{background:var(--card);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 10px 40px rgba(0,0,40,.5)}
+.auth{max-width:430px;margin:30px auto 0}
+.tabs{display:flex;gap:6px;margin-bottom:18px}
+.tabs button{flex:1}
+label{display:block;font-size:.82rem;color:var(--muted);margin:12px 0 4px}
+input,select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);
+  background:rgba(2,8,40,.65);color:var(--text);font-size:.95rem;outline:none}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(77,163,255,.25)}
+select option{background:#0b1a4a}
+button{cursor:pointer;border:none;border-radius:10px;padding:10px 16px;font-size:.92rem;font-weight:600;color:#fff;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));transition:transform .15s,box-shadow .15s}
+button:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(77,163,255,.45)}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+button.ghost.active{background:rgba(77,163,255,.25);border-color:var(--accent)}
+button.danger{background:linear-gradient(135deg,#ef4444,#b91c1c)}
+button.small{padding:6px 10px;font-size:.8rem}
+.full{width:100%;margin-top:18px}
+.msg{margin-top:12px;font-size:.88rem;min-height:1.2em}
+.msg.err{color:var(--bad)}.msg.ok{color:var(--good)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.chip{padding:6px 12px;border:1px solid var(--line);border-radius:999px;font-size:.85rem;background:rgba(2,8,40,.5)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.row input,.row select{width:auto;flex:1;min-width:140px}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid rgba(120,170,255,.18)}
+th{color:var(--muted);font-weight:600;font-size:.78rem;text-transform:uppercase;letter-spacing:.06em}
+.tbl{overflow-x:auto}
+.badge{padding:3px 10px;border-radius:999px;font-size:.75rem;font-weight:700}
+.b-Lost{background:rgba(248,113,113,.2);color:var(--bad)}
+.b-Found{background:rgba(74,222,128,.2);color:var(--good)}
+.b-Claimed{background:rgba(251,191,36,.2);color:var(--warn)}
+.b-Returned{background:rgba(77,163,255,.25);color:#9fd0ff}
+.empty{text-align:center;color:var(--muted);padding:26px}
+.hidden{display:none!important}
+.modal{position:fixed;inset:0;z-index:5;background:rgba(0,0,20,.7);display:flex;align-items:center;justify-content:center;padding:16px}
+.modal .card{width:100%;max-width:420px}
+.erd{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:18px}
+.erd .card{padding:14px}
+.erd h3{font-size:.95rem;margin-bottom:8px;color:#9fd0ff}
+.erd li{list-style:none;font-size:.85rem;padding:2px 0}
+.erd .k{color:var(--warn);font-size:.7rem;margin-left:6px}
+</style>
+</head>
+<body>
+<div id="galaxy"></div>
+
+<div class="wrap">
+  <h1 class="brand">✦ Krissel's Lost and Found Management ✦</h1>
+  <p class="sub">Tracking lost belongings across the school — organized and efficient.</p>
+
+  <!-- ============ AUTH ============ -->
+  <section id="authView" class="card auth">
+    <div class="tabs">
+      <button class="ghost active" id="tabLogin">Login</button>
+      <button class="ghost" id="tabRegister">Create Account</button>
+    </div>
+
+    <form id="loginForm">
+      <label>Username</label><input id="lUser" autocomplete="username" required>
+      <label>Password</label><input id="lPass" type="password" autocomplete="current-password" required>
+      <button class="full" type="submit">Login 🚀</button>
+    </form>
+
+    <form id="registerForm" class="hidden">
+      <label>Full name</label><input id="rName" required>
+      <label>Contact number</label><input id="rContact" inputmode="tel" required>
+      <label>Person type</label>
+      <select id="rType"><option>Student</option><option>Teacher</option><option>Staff</option><option>Guest</option></select>
+      <label>Username</label><input id="rUser" autocomplete="username" minlength="3" required>
+      <label>Password (min 6 characters)</label><input id="rPass" type="password" autocomplete="new-password" minlength="6" required>
+      <label>Confirm password</label><input id="rPass2" type="password" autocomplete="new-password" required>
+      <button class="full" type="submit">Create Account ✨</button>
+    </form>
+    <div id="authMsg" class="msg"></div>
+  </section>
+
+  <!-- ============ APP ============ -->
+  <section id="appView" class="hidden">
+    <div class="top">
+      <div class="chip" id="whoami"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="ghost small active" data-tab="items">Items</button>
+        <button class="ghost small" data-tab="claims">Claims</button>
+        <button class="ghost small" data-tab="db">Database</button>
+        <button class="danger small" id="logoutBtn">Logout</button>
+      </div>
+    </div>
+
+    <div class="card" id="tab-items">
+      <div class="row">
+        <input id="search" placeholder="Search item name…">
+        <select id="filter">
+          <option value="">All statuses</option><option>Lost</option><option>Found</option><option>Claimed</option><option>Returned</option>
+        </select>
+        <button id="addItemBtn">+ Report Item</button>
+      </div>
+      <div class="tbl"><table>
+        <thead><tr><th>ID</th><th>Item</th><th>Status</th><th>Reported by</th><th>Actions</th></tr></thead>
+        <tbody id="itemsBody"></tbody>
+      </table></div>
+    </div>
+
+    <div class="card hidden" id="tab-claims">
+      <div class="tbl"><table>
+        <thead><tr><th>Claim</th><th>Item</th><th>Claimed by</th><th>Date</th></tr></thead>
+        <tbody id="claimsBody"></tbody>
+      </table></div>
+    </div>
+
+    <div class="hidden" id="tab-db">
+      <div class="erd">
+        <div class="card"><h3>PERSON</h3><ul>
+          <li>person_id<span class="k">PK</span></li><li>full_name</li><li>contact_number</li><li>person_type</li></ul></div>
+        <div class="card"><h3>ITEM</h3><ul>
+          <li>item_id<span class="k">PK</span></li><li>person_id<span class="k">FK</span></li><li>item_status</li><li>item_name</li></ul></div>
+        <div class="card"><h3>CLAIM</h3><ul>
+          <li>claim_id<span class="k">PK</span></li><li>item_id<span class="k">FK</span></li><li>person_id<span class="k">FK</span></li><li>claim_date</li></ul></div>
+      </div>
+      <div class="card">
+        <p style="color:var(--muted);font-size:.88rem;margin-bottom:10px">
+          PERSON 1 — 0..N ITEM · ITEM 1 — 0..N CLAIM · PERSON 1 — 0..N CLAIM.
+          Passwords are stored (hashed) in a separate ACCOUNT table linked to PERSON.
+        </p>
+        <div class="row">
+          <select id="dbTable"><option value="person">PERSON</option><option value="item">ITEM</option><option value="claim">CLAIM</option></select>
+          <button class="ghost small" id="exportBtn">Export JSON</button>
+        </div>
+        <div class="tbl"><table><thead id="dbHead"></thead><tbody id="dbBody"></tbody></table></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Report item modal -->
+<div id="itemModal" class="modal hidden">
+  <form class="card" id="itemForm">
+    <h3 style="margin-bottom:6px">Report an item</h3>
+    <label>Item name</label><input id="iName" required>
+    <label>Status</label>
+    <select id="iStatus"><option>Lost</option><option>Found</option></select>
+    <button class="full" type="submit">Save</button>
+    <button class="full ghost" type="button" id="cancelItem">Cancel</button>
+  </form>
+</div>
+
+<script>
+/* ===== STEP: PASTE YOUR SUPABASE DETAILS HERE ===== */
+const SUPABASE_URL = "https://rndqjqhskdcchbkvojla.supabase.co";
+const SUPABASE_KEY = "sb_publishable_TjJmlMwfQG_EnXNeTnZmxQ_yjFybb8Z";
+/* ================================================== */
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+/* Local cache of the tables, so the UI code stays simple.
+   Every change is written to Supabase first, then the cache is reloaded. */
+const cache = { person: [], item: [], claim: [], account: [] };
+const TABLES = Object.keys(cache);
+
+async function loadAll(){
+  const results = await Promise.all(TABLES.map(t => sb.from(t).select('*')));
+  results.forEach((r, i) => {
+    if (r.error) throw r.error;
+    cache[TABLES[i]] = r.data;
+  });
+}
+
+const DB = {
+  get(t){ return cache[t]; },
+  find(t,fn){ return cache[t].find(fn); },
+  async insert(t,row){
+    const {data,error} = await sb.from(t).insert(row).select().single();
+    if(error) throw error;
+    await loadAll();
+    return data;
+  },
+  async update(t,k,id,patch){
+    const {error} = await sb.from(t).update(patch).eq(k,id);
+    if(error) throw error;
+    await loadAll();
+  },
+  async remove(t,k,id){
+    const {error} = await sb.from(t).delete().eq(k,id);
+    if(error) throw error;
+    await loadAll();
+  }
+};
+
+async function hash(s){
+  try{
+    const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('krissel-lf:'+s));
+    return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+  }catch{ let h=0; for(const c of 'krissel-lf:'+s) h=(h*31+c.charCodeAt(0))|0; return 'x'+h; }
+}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+
+/* ---------- Galaxy ---------- */
+(function(){
+  const g=$('galaxy');
+  g.innerHTML=['mercury','venus','saturn','neptune'].map(n=>`<div class="planet ${n}"></div>`).join('');
+  const n=window.innerWidth<700?90:170;
+  for(let i=0;i<n;i++){
+    const s=document.createElement('div'); s.className='star';
+    const size=Math.random()*2.6+.8;
+    s.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*100}%;width:${size}px;height:${size}px;--d:${2+Math.random()*4}s;--delay:${Math.random()*5}s`;
+    g.appendChild(s);
+  }
+})();
+
+/* ---------- Auth ---------- */
+let session=null;
+function authMsg(t,cls){ const m=$('authMsg'); m.textContent=t; m.className='msg '+(cls||''); }
+function showAuthTab(login){
+  $('loginForm').classList.toggle('hidden',!login); $('registerForm').classList.toggle('hidden',login);
+  $('tabLogin').classList.toggle('active',login); $('tabRegister').classList.toggle('active',!login); authMsg('');
+}
+$('tabLogin').onclick=()=>showAuthTab(true);
+$('tabRegister').onclick=()=>showAuthTab(false);
+
+$('registerForm').onsubmit=async e=>{
+  e.preventDefault();
+  const user=$('rUser').value.trim().toLowerCase();
+  if($('rPass').value!==$('rPass2').value) return authMsg('Passwords do not match.','err');
+  try{
+    await loadAll();
+    if(DB.find('account',a=>a.username===user)) return authMsg('That username is already taken.','err');
+    const person=await DB.insert('person',{
+      full_name:$('rName').value.trim(), contact_number:$('rContact').value.trim(), person_type:$('rType').value });
+    await DB.insert('account',{ person_id:person.person_id, username:user, password_hash:await hash($('rPass').value) });
+    e.target.reset(); showAuthTab(true); $('lUser').value=user;
+    authMsg('Account created! You can log in now.','ok');
+  }catch(err){ authMsg(err.message,'err'); }
+};
+
+$('loginForm').onsubmit=async e=>{
+  e.preventDefault();
+  try{
+    await loadAll();
+    const acc=DB.find('account',a=>a.username===$('lUser').value.trim().toLowerCase());
+    if(!acc || acc.password_hash!==await hash($('lPass').value)) return authMsg('Invalid username or password.','err');
+    session=acc.person_id; sessionStorage.setItem('lf_session',session); e.target.reset(); enterApp();
+  }catch(err){ authMsg(err.message,'err'); }
+};
+$('logoutBtn').onclick=()=>{ session=null; sessionStorage.removeItem('lf_session'); $('appView').classList.add('hidden'); $('authView').classList.remove('hidden'); authMsg(''); };
+
+/* ---------- App ---------- */
+const personName=id=>(DB.find('person',p=>p.person_id===id)||{full_name:'Unknown'}).full_name;
+function enterApp(){
+  const me=DB.find('person',p=>p.person_id===session);
+  if(!me){ return $('logoutBtn').click(); }
+  $('whoami').textContent=`👤 ${me.full_name} · ${me.person_type}`;
+  $('authView').classList.add('hidden'); $('appView').classList.remove('hidden');
+  renderAll();
+}
+function renderAll(){ renderItems(); renderClaims(); renderDB(); }
+
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));
+  ['items','claims','db'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==b.dataset.tab));
+  renderAll();
+});
+
+function renderItems(){
+  const q=$('search').value.toLowerCase(), f=$('filter').value;
+  const rows=DB.get('item').filter(i=>i.item_name.toLowerCase().includes(q)&&(!f||i.item_status===f)).reverse();
+  $('itemsBody').innerHTML=rows.length?rows.map(i=>{
+    const mine=i.person_id===session; let act='';
+    if(i.item_status==='Found' && !mine) act+=`<button class="small" onclick="claimItem(${i.item_id})">Claim</button> `;
+    if(mine && i.item_status==='Claimed') act+=`<button class="small" onclick="markReturned(${i.item_id})">Mark returned</button> `;
+    if(mine) act+=`<button class="small danger" onclick="deleteItem(${i.item_id})">Delete</button>`;
+    return `<tr><td>${i.item_id}</td><td>${esc(i.item_name)}</td><td><span class="badge b-${i.item_status}">${i.item_status}</span></td>
+      <td>${esc(personName(i.person_id))}</td><td>${act||'—'}</td></tr>`;
+  }).join(''):`<tr><td colspan="5" class="empty">No items yet. Click “+ Report Item” to add one.</td></tr>`;
+}
+function renderClaims(){
+  const rows=DB.get('claim').slice().reverse();
+  $('claimsBody').innerHTML=rows.length?rows.map(c=>{
+    const it=DB.find('item',i=>i.item_id===c.item_id);
+    return `<tr><td>#${c.claim_id}</td><td>${it?esc(it.item_name):'(deleted)'}</td><td>${esc(personName(c.person_id))}</td><td>${esc(c.claim_date)}</td></tr>`;
+  }).join(''):`<tr><td colspan="4" class="empty">No claims yet.</td></tr>`;
+}
+function renderDB(){
+  const t=$('dbTable').value, rows=DB.get(t);
+  const cols=t==='person'?['person_id','full_name','contact_number','person_type']
+    :t==='item'?['item_id','person_id','item_status','item_name']:['claim_id','item_id','person_id','claim_date'];
+  $('dbHead').innerHTML='<tr>'+cols.map(c=>`<th>${c}</th>`).join('')+'</tr>';
+  $('dbBody').innerHTML=rows.length?rows.map(r=>'<tr>'+cols.map(c=>`<td>${esc(r[c] ?? '')}</td>`).join('')+'</tr>').join('')
+    :`<tr><td colspan="4" class="empty">Table is empty.</td></tr>`;
+}
+$('search').oninput=renderItems; $('filter').onchange=renderItems; $('dbTable').onchange=renderDB;
+
+/* Item actions */
+$('addItemBtn').onclick=()=>$('itemModal').classList.remove('hidden');
+$('cancelItem').onclick=()=>$('itemModal').classList.add('hidden');
+$('itemForm').onsubmit=async e=>{
+  e.preventDefault();
+  try{
+    await DB.insert('item',{ person_id:session, item_status:$('iStatus').value, item_name:$('iName').value.trim() });
+    e.target.reset(); $('itemModal').classList.add('hidden'); renderAll();
+  }catch(err){ alert(err.message); }
+};
+window.claimItem=async id=>{
+  const it=DB.find('item',i=>i.item_id===id);
+  if(!it||it.item_status!=='Found') return;
+  if(!confirm(`Claim "${it.item_name}"?`)) return;
+  try{
+    await DB.insert('claim',{ item_id:id, person_id:session, claim_date:new Date().toISOString().slice(0,10) });
+    await DB.update('item','item_id',id,{item_status:'Claimed'});
+    renderAll();
+  }catch(err){ alert(err.message); }
+};
+window.markReturned=async id=>{
+  try{ await DB.update('item','item_id',id,{item_status:'Returned'}); renderAll(); }
+  catch(err){ alert(err.message); }
+};
+window.deleteItem=async id=>{
+  if(!confirm('Delete this item and its claims?')) return;
+  try{
+    await DB.remove('claim','item_id',id);
+    await DB.remove('item','item_id',id);
+    renderAll();
+  }catch(err){ alert(err.message); }
+};
+$('exportBtn').onclick=()=>{
+  const data={person:DB.get('person'),item:DB.get('item'),claim:DB.get('claim')};
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  a.download='lost_and_found_export.json'; a.click();
+};
+
+/* Load data from Supabase, then restore the session on reload */
+const saved=sessionStorage.getItem('lf_session');
+loadAll()
+  .then(()=>{ if(saved){ session=Number(saved); enterApp(); } })
+  .catch(err=>authMsg('Could not connect to Supabase: '+err.message,'err'));
+</script>
+</body>
+  </html>
